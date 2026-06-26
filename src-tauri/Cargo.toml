@@ -1,0 +1,38 @@
+[package]
+name = "supacode-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Supacode — native command center for terminal coding agents"
+default-run = "supacode-app"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+supacode-core.workspace = true
+supacode-shell.workspace = true
+supacode-git.workspace = true
+supacode-github.workspace = true
+supacode-settings.workspace = true
+supacode-sidebar.workspace = true
+supacode-terminal.workspace = true
+supacode-agents.workspace = true
+supacode-ai.workspace = true
+supacode-ipc.workspace = true
+
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+futures.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+async-trait.workspace = true
+base64 = "0.22"
+parking_lot = "0.12"

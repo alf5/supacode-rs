@@ -1,0 +1,34 @@
+[package]
+name = "supacode-frontend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "supacode-frontend"
+path = "src/main.rs"
+
+[dependencies]
+supacode-core.workspace = true
+leptos = { version = "0.8", features = ["csr"] }
+serde.workspace = true
+serde_json.workspace = true
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+serde-wasm-bindgen = "0.6"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = [
+    "Window",
+    "Document",
+    "Element",
+    "HtmlElement",
+    "HtmlInputElement",
+    "Event",
+    "KeyboardEvent",
+    "CustomEvent",
+    "Storage",
+] }
+console_error_panic_hook = "0.1"
+gloo-timers = { version = "0.4", features = ["futures"] }
+# getrandom's wasm JS backend is selected via a build cfg in .cargo/config.toml
+# (getrandom 0.3+ dropped the `js` feature); no direct dependency is needed here.

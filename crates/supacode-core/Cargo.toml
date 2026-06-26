@@ -1,0 +1,22 @@
+[package]
+name = "supacode-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# Pure, dependency-light, wasm-safe crate: domain value types, settings models,
+# IPC/DTO types and pure logic shared by the Tauri backend and the Leptos
+# frontend. No filesystem, process, or network access lives here.
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+# Minimal, wasm-clean: types + serde only, no clock/wasmbind/js-sys pull.
+chrono = { version = "0.4", default-features = false, features = ["serde", "alloc"] }
+# Deeplink parsing. `uuid` carries serde only (no `v4`/getrandom) — generation
+# lives in native crates; here we only parse/serialize ids.
+url = "2"
+percent-encoding = "2"
+uuid = { version = "1", features = ["serde"] }
+indexmap = { version = "2", features = ["serde"] }

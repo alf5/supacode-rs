@@ -1,0 +1,73 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/supacode-core",
+    "crates/supacode-shell",
+    "crates/supacode-git",
+    "crates/supacode-github",
+    "crates/supacode-settings",
+    "crates/supacode-sidebar",
+    "crates/supacode-terminal",
+    "crates/supacode-agents",
+    "crates/supacode-ai",
+    "crates/supacode-ipc",
+    "crates/supacode-cli",
+    "src-tauri",
+    "frontend",
+]
+# Native builds (cargo check/build/test) operate on everything except the wasm
+# frontend, which is built separately by `trunk` for the wasm32 target.
+default-members = [
+    "crates/supacode-core",
+    "crates/supacode-shell",
+    "crates/supacode-git",
+    "crates/supacode-github",
+    "crates/supacode-settings",
+    "crates/supacode-sidebar",
+    "crates/supacode-terminal",
+    "crates/supacode-agents",
+    "crates/supacode-ai",
+    "crates/supacode-ipc",
+    "crates/supacode-cli",
+    "src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Supacode contributors"]
+repository = "https://github.com/supacode/supacode-rs"
+
+[workspace.dependencies]
+# Internal crates
+supacode-core = { path = "crates/supacode-core" }
+supacode-shell = { path = "crates/supacode-shell" }
+supacode-git = { path = "crates/supacode-git" }
+supacode-github = { path = "crates/supacode-github" }
+supacode-settings = { path = "crates/supacode-settings" }
+supacode-sidebar = { path = "crates/supacode-sidebar" }
+supacode-terminal = { path = "crates/supacode-terminal" }
+supacode-agents = { path = "crates/supacode-agents" }
+supacode-ai = { path = "crates/supacode-ai" }
+supacode-ipc = { path = "crates/supacode-ipc" }
+
+# Shared third-party
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "io-util", "net", "sync", "time", "fs"] }
+async-trait = "0.1"
+futures = "0.3"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

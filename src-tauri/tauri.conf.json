@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Supacode",
+  "version": "0.1.0",
+  "identifier": "sh.supacode.desktop",
+  "build": {
+    "frontendDist": "../frontend/dist",
+    "beforeDevCommand": {
+      "cwd": "../frontend",
+      "script": "trunk build"
+    },
+    "beforeBuildCommand": {
+      "cwd": "../frontend",
+      "script": "trunk build --release"
+    }
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Supacode",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 800,
+        "minHeight": 500,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/icon.png"
+    ]
+  }
+}

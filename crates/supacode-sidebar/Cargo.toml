@@ -1,0 +1,21 @@
+[package]
+name = "supacode-sidebar"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# Pure sidebar state: the curated pinned/unpinned/archived bucket model
+# persisted to ~/.supacode/sidebar.json, its mutation primitives, and the
+# ordered render projection. Ported from
+# Features/Repositories/BusinessLogic/SidebarState.swift (porting spec 07).
+# Depends only on core + settings (for paths/atomic-write) — no git/process.
+
+[dependencies]
+supacode-core.workspace = true
+supacode-settings.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+indexmap = { version = "2", features = ["serde"] }

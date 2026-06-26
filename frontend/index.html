@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Supacode</title>
+    <link data-trunk rel="rust" data-wasm-opt="z" data-wasm-opt-params="-all" />
+    <link data-trunk rel="css" href="style.css" />
+    <!-- Vendored xterm.js (the webview has no network at runtime) -->
+    <link data-trunk rel="copy-dir" href="public/vendor" data-target-path="vendor" />
+    <link rel="stylesheet" href="/vendor/xterm.css" />
+    <script src="/vendor/xterm.js"></script>
+    <script src="/vendor/addon-fit.js"></script>
+    <script src="/vendor/glue.js"></script>
+  </head>
+  <body></body>
+</html>

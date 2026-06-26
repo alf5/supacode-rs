@@ -1,0 +1,19 @@
+[package]
+name = "supacode-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "supacode"
+path = "src/main.rs"
+
+[dependencies]
+supacode-core.workspace = true
+supacode-ipc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["rt", "macros", "net", "io-util", "time"] }
+uuid = { version = "1", features = ["v4"] }

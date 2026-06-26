@@ -1,0 +1,16 @@
+[package]
+name = "supacode-ipc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+supacode-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid = { version = "1", features = ["v4", "serde"] }
+percent-encoding = "2"
+nix = { version = "0.31.3", features = ["signal", "user"] }
