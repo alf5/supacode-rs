@@ -46,8 +46,8 @@ fn main() {
             // handle. Build the terminal manager on top of it and stash the
             // whole application state.
             let backend = Arc::new(TauriPtyBackend::new(handle.clone()));
-            let manager = WorktreeTerminalManager::new(backend);
-            app.manage(AppState::new(manager));
+            let manager = WorktreeTerminalManager::new(backend.clone());
+            app.manage(AppState::new(manager, backend));
 
             // Serve the CLI control socket.
             socket::spawn(handle.clone());
@@ -80,6 +80,7 @@ fn main() {
             commands::terminal_select_tab,
             commands::pty_write,
             commands::pty_resize,
+            commands::pty_snapshot,
             commands::settings_get,
             commands::settings_set,
             commands::ai_suggest_worktree_name,

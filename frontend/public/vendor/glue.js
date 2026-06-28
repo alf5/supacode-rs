@@ -23,7 +23,11 @@
         selectionBackground: "#264f78",
       },
     });
-    const fitAddon = new window.FitAddon();
+    // The addon-fit UMD bundle exposes the class as `window.FitAddon.FitAddon`
+    // (an object namespace), not `window.FitAddon` directly. Tolerate both.
+    const FitAddonCtor =
+      (window.FitAddon && window.FitAddon.FitAddon) || window.FitAddon;
+    const fitAddon = new FitAddonCtor();
     term.loadAddon(fitAddon);
     term.open(el);
     try { fitAddon.fit(); } catch (e) {}

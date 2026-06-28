@@ -43,6 +43,12 @@ struct PtyResizeArgs {
     rows: u16,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SurfaceArg {
+    surface_id: String,
+}
+
 /// Backend → frontend PTY output. `data` is base64 of the raw bytes.
 #[derive(Clone, Deserialize)]
 struct TerminalOutput {
@@ -68,30 +74,20 @@ pub fn TerminalView(#[prop(into)] surface_id: String) -> impl IntoView {
     let host_ref = NodeRef::<leptos::html::Div>::new();
     let id_for_effect = surface_id.clone();
 
-    Effect::new(move |prev: Option<()>| {
-        // Only initialize once, when the host element first mounts.
-        if prev.is_some() {
-            return;
+    // Initialize exactly once, but only after the host element is actually
+    // mounted. The closure returns `true` only when it created the terminal, so
+    // it keeps retrying (re-running when `host_ref` resolves) instead of being
+    // skipped by a "have I run before?" guard.
+    Effect::new(move |created: Option<bool>| {
+        if created == Some(true) {
+            return true;
         }
         let Some(el) = host_ref.get() else {
-            // Element not ready yet; re-run when the ref resolves.
-            return;
+            return false; // not mounted yet — re-runs when the ref resolves
         };
         let id = id_for_effect.clone();
         let html: web_sys::HtmlElement = el.unchecked_into();
-        let dims = dims_of(st_create(&id, &html));
-
-        // Tell the PTY its initial size.
-        if let Some(d) = dims {
-            let id2 = id.clone();
-            spawn_local(async move {
-                let _ = invoke::<_, ()>(
-                    "pty_resize",
-                    &PtyResizeArgs { surface_id: id2, cols: d.cols, rows: d.rows },
-                )
-                .await;
-            });
-        }
+        st_create(&id, &html);
 
         // Forward typed/pasted input to the PTY.
         let write_id = id.clone();
@@ -106,22 +102,47 @@ pub fn TerminalView(#[prop(into)] surface_id: String) -> impl IntoView {
         st_on_data(&id, &on_data);
         on_data.forget();
 
-        // Stream PTY output into this surface (filter the shared event by id).
-        let out_id = id.clone();
-        listen_event::<TerminalOutput, _>("terminal-output", move |o| {
-            if o.surface_id == out_id && st_exists(&out_id) {
-                st_write_bytes(&out_id, &o.data);
+        // Replay the backlog (the shell's first prompt is emitted before we
+        // attach), THEN subscribe to live output so the snapshot paints first
+        // and live bytes never land out of order.
+        let async_id = id.clone();
+        spawn_local(async move {
+            if let Ok(snapshot) =
+                invoke::<_, String>("pty_snapshot", &SurfaceArg { surface_id: async_id.clone() })
+                    .await
+            {
+                if !snapshot.is_empty() {
+                    st_write_bytes(&async_id, &snapshot);
+                }
             }
+
+            let out_id = async_id.clone();
+            listen_event::<TerminalOutput, _>("terminal-output", move |o| {
+                if o.surface_id == out_id && st_exists(&out_id) {
+                    st_write_bytes(&out_id, &o.data);
+                }
+            });
+
+            // A sync fit right after open() can measure a 0×0 box; refit once the
+            // pane has laid out, tell the PTY the real size, then focus.
+            gloo_timers::future::TimeoutFuture::new(40).await;
+            if let Some(d) = dims_of(st_fit(&async_id)) {
+                let _ = invoke::<_, ()>(
+                    "pty_resize",
+                    &PtyResizeArgs { surface_id: async_id.clone(), cols: d.cols, rows: d.rows },
+                )
+                .await;
+            }
+            st_focus(&async_id);
         });
 
-        st_focus(&id);
+        true
     });
 
-    // Refit on container resize and tell the PTY.
-    let fit_id = surface_id.clone();
-    let do_fit = move || {
-        if let Some(d) = dims_of(st_fit(&fit_id)) {
-            let surface_id = fit_id.clone();
+    // Refit (and inform the PTY) whenever the window resizes.
+    fn refit(id: &str) {
+        if let Some(d) = dims_of(st_fit(id)) {
+            let surface_id = id.to_string();
             spawn_local(async move {
                 let _ = invoke::<_, ()>(
                     "pty_resize",
@@ -130,18 +151,25 @@ pub fn TerminalView(#[prop(into)] surface_id: String) -> impl IntoView {
                 .await;
             });
         }
-    };
+    }
 
-    // Dispose the xterm instance when the component unmounts.
+    let resize_id = surface_id.clone();
+    let resize_handle =
+        window_event_listener(leptos::ev::resize, move |_| refit(&resize_id));
+
+    // Dispose the xterm instance + the resize listener when the component unmounts.
     let cleanup_id = surface_id.clone();
-    on_cleanup(move || st_dispose(&cleanup_id));
+    let focus_id = surface_id.clone();
+    on_cleanup(move || {
+        resize_handle.remove();
+        st_dispose(&cleanup_id);
+    });
 
     view! {
         <div
             class="terminal-surface"
             node_ref=host_ref
-            on:click=move |_| { /* refocus */ }
-            on:mouseup=move |_| do_fit()
+            on:click=move |_| st_focus(&focus_id)
         ></div>
     }
 }

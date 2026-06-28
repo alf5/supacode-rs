@@ -6,9 +6,15 @@
 //! reads PTY output and emits `terminal-output` events, and receives
 //! write/resize/kill commands over an mpsc channel. This keeps the session
 //! single-owner (no lock held across reads) while still being event-driven.
+//!
+//! Each surface also keeps a capped output buffer so a terminal that mounts
+//! *after* the shell has already printed (e.g. its first prompt) can replay the
+//! backlog via [`TauriPtyBackend::snapshot`] — Tauri events are fire-and-forget,
+//! so anything emitted before the webview attaches its listener is otherwise lost.
 
 use std::collections::HashMap;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
+use std::sync::Arc;
 use std::time::Duration;
 
 use base64::engine::general_purpose::STANDARD;
@@ -18,6 +24,9 @@ use serde::Serialize;
 use supacode_terminal::{PtyCommand, PtySession, SurfaceBackend, TerminalError};
 use tauri::{AppHandle, Emitter};
 use uuid::Uuid;
+
+/// How much output to retain per surface for replay (bytes).
+const SCROLLBACK_CAP: usize = 256 * 1024;
 
 /// Event payload for `terminal-output`. `data` is base64 of the raw PTY bytes so
 /// multibyte UTF-8 split across reads survives the JSON boundary (the xterm.js
@@ -39,10 +48,13 @@ enum PtyCmd {
     Kill,
 }
 
+type Buffers = Arc<Mutex<HashMap<Uuid, Vec<u8>>>>;
+
 /// Surface backend that streams PTY output to the frontend over Tauri events.
 pub struct TauriPtyBackend {
     app: AppHandle,
     channels: Mutex<HashMap<Uuid, Sender<PtyCmd>>>,
+    buffers: Buffers,
 }
 
 impl TauriPtyBackend {
@@ -50,7 +62,17 @@ impl TauriPtyBackend {
         Self {
             app,
             channels: Mutex::new(HashMap::new()),
+            buffers: Arc::new(Mutex::new(HashMap::new())),
         }
+    }
+
+    /// The retained output for a surface (for replay on (re)attach).
+    pub fn snapshot(&self, surface_id: Uuid) -> Vec<u8> {
+        self.buffers
+            .lock()
+            .get(&surface_id)
+            .cloned()
+            .unwrap_or_default()
     }
 }
 
@@ -59,10 +81,12 @@ impl SurfaceBackend for TauriPtyBackend {
         let session = PtySession::spawn(command)?;
         let (tx, rx) = mpsc::channel::<PtyCmd>();
         self.channels.lock().insert(surface_id, tx);
+        self.buffers.lock().insert(surface_id, Vec::new());
         let app = self.app.clone();
+        let buffers = self.buffers.clone();
         std::thread::Builder::new()
             .name(format!("pty-{surface_id}"))
-            .spawn(move || run_surface(surface_id, session, rx, app))
+            .spawn(move || run_surface(surface_id, session, rx, app, buffers))
             .map_err(|e| TerminalError::Pty(format!("spawn reader thread: {e}")))?;
         Ok(())
     }
@@ -85,11 +109,29 @@ impl SurfaceBackend for TauriPtyBackend {
         if let Some(tx) = self.channels.lock().remove(&surface_id) {
             let _ = tx.send(PtyCmd::Kill);
         }
+        self.buffers.lock().remove(&surface_id);
         Ok(())
     }
 }
 
-fn run_surface(surface_id: Uuid, mut session: PtySession, cmd_rx: Receiver<PtyCmd>, app: AppHandle) {
+fn append_capped(buffers: &Buffers, surface_id: Uuid, chunk: &[u8]) {
+    let mut map = buffers.lock();
+    if let Some(buf) = map.get_mut(&surface_id) {
+        buf.extend_from_slice(chunk);
+        if buf.len() > SCROLLBACK_CAP {
+            let excess = buf.len() - SCROLLBACK_CAP;
+            buf.drain(0..excess);
+        }
+    }
+}
+
+fn run_surface(
+    surface_id: Uuid,
+    mut session: PtySession,
+    cmd_rx: Receiver<PtyCmd>,
+    app: AppHandle,
+    buffers: Buffers,
+) {
     let id = surface_id.to_string();
     loop {
         // 1. Apply any pending input/resize/kill (drained first so heavy output
@@ -119,6 +161,7 @@ fn run_surface(surface_id: Uuid, mut session: PtySession, cmd_rx: Receiver<PtyCm
         // 2. Pump output with a short timeout so we stay responsive to commands.
         match session.output().recv_timeout(Duration::from_millis(10)) {
             Ok(bytes) => {
+                append_capped(&buffers, surface_id, &bytes);
                 let _ = app.emit(
                     "terminal-output",
                     TerminalOutput {

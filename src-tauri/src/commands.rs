@@ -5,6 +5,8 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::DialogExt;
@@ -413,6 +415,20 @@ pub async fn pty_resize(
         let _ = term.resize(uuid, cols, rows);
     }
     Ok(())
+}
+
+/// The retained output for a surface (base64), so a freshly-mounted terminal can
+/// repaint everything the shell printed before the webview attached — chiefly
+/// the first prompt, which is emitted before any listener exists.
+#[tauri::command]
+pub async fn pty_snapshot(
+    state: State<'_, AppState>,
+    surface_id: String,
+) -> Result<String, String> {
+    let Ok(uuid) = Uuid::parse_str(&surface_id) else {
+        return Ok(String::new());
+    };
+    Ok(STANDARD.encode(state.pty.snapshot(uuid)))
 }
 
 // ---------------------------------------------------------------------------

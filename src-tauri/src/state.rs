@@ -16,6 +16,8 @@ use supacode_settings::{LiveSettingsFileStorage, SettingsStore};
 use supacode_sidebar::SidebarState;
 use supacode_terminal::WorktreeTerminalManager;
 
+use crate::pty_backend::TauriPtyBackend;
+
 /// The mutable orchestration state (everything that changes as the user works).
 pub struct Inner {
     /// Tracked repository roots (local absolute paths / remote ids).
@@ -36,12 +38,15 @@ pub struct AppState {
     pub settings: SettingsStore<LiveSettingsFileStorage>,
     pub inner: Mutex<Inner>,
     pub terminal: Mutex<WorktreeTerminalManager>,
+    /// The PTY backend, kept alongside the manager so commands can read a
+    /// surface's retained output for replay.
+    pub pty: Arc<TauriPtyBackend>,
 }
 
 impl AppState {
     /// Build the state, hydrating roots + the curated sidebar synchronously from
     /// disk. The repository roster is loaded asynchronously after launch.
-    pub fn new(terminal: WorktreeTerminalManager) -> Self {
+    pub fn new(terminal: WorktreeTerminalManager, pty: Arc<TauriPtyBackend>) -> Self {
         let settings = SettingsStore::load_default_path(LiveSettingsFileStorage);
         let roots = settings.with(|s| s.repository_roots.clone());
         let sidebar = supacode_sidebar::load();
@@ -57,6 +62,7 @@ impl AppState {
                 selection: None,
             }),
             terminal: Mutex::new(terminal),
+            pty,
         }
     }
 }
