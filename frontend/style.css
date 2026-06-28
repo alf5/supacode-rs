@@ -25,6 +25,13 @@
   box-sizing: border-box;
 }
 
+/* Inline SVG icons inherit text color via currentColor. */
+.icon {
+  display: inline-block;
+  vertical-align: -0.15em;
+  flex: none;
+}
+
 html,
 body {
   margin: 0;

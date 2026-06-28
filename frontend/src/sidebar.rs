@@ -4,6 +4,7 @@
 //! show up without recreating unrelated rows.
 
 use crate::app::{create_worktree, select_worktree, AppState};
+use crate::icons::Icon;
 use crate::model::{RepoVm, WorktreeVm};
 use crate::tauri::invoke_no_args;
 use leptos::prelude::*;
@@ -25,10 +26,10 @@ pub fn Sidebar() -> impl IntoView {
             <div class="sidebar-toolbar">
                 <span class="grow"></span>
                 <button title="New worktree" on:click=move |_| create_worktree(state)>
-                    "＋"
+                    <Icon name="plus" />
                 </button>
                 <button title="Refresh" on:click=refresh>
-                    "⟳"
+                    <Icon name="refresh" />
                 </button>
             </div>
             <div class="sidebar-scroll">
@@ -37,9 +38,13 @@ pub fn Sidebar() -> impl IntoView {
                     if repos.is_empty() {
                         view! {
                             <div class="sidebar-empty">
-                                <div class="big">"🗂"</div>
+                                <div class="big">
+                                    <Icon name="folder" size=34 />
+                                </div>
                                 <div>"No repositories yet"</div>
-                                <div class="sub">"Use ＋ Add repo in the title bar to get started."</div>
+                                <div class="sub">
+                                    "Use \u{201c}Add repo\u{201d} in the title bar to get started."
+                                </div>
                             </div>
                         }
                             .into_any()
@@ -118,7 +123,7 @@ fn worktree_row(state: AppState, w: WorktreeVm) -> AnyView {
 
     let pin = w
         .is_pinned
-        .then(|| view! { <span class="pin">"📌"</span> });
+        .then(|| view! { <span class="pin"><Icon name="pin" size=12 /></span> });
 
     let diffstat = match (w.added_lines, w.removed_lines) {
         (None, None) => None,

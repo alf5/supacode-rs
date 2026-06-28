@@ -5,6 +5,7 @@
 //! so it re-fetches items and re-focuses the input every time.
 
 use crate::app::{create_worktree, suggest_worktree_name, AppState};
+use crate::icons::Icon;
 use crate::model::{CommandRunArgs, PaletteItemVm};
 use crate::tauri::{invoke, invoke_no_args};
 use leptos::prelude::*;
@@ -118,7 +119,7 @@ fn PaletteInner() -> impl IntoView {
                                     } else {
                                         "palette-item"
                                     };
-                                    let icon = it.icon.clone().unwrap_or_else(|| "▸".into());
+                                    let icon = it.icon.clone().unwrap_or_else(|| "chevron".into());
                                     let title = it.title.clone();
                                     let sub = it.subtitle.clone();
                                     let kbd = it.shortcut.clone();
@@ -129,7 +130,9 @@ fn PaletteInner() -> impl IntoView {
                                             on:mouseenter=move |_| active.set(i)
                                             on:click=move |_| run_item(state, it_run.clone())
                                         >
-                                            <span class="pi-icon">{icon}</span>
+                                            <span class="pi-icon">
+                                                <Icon name=icon />
+                                            </span>
                                             <span class="pi-title">{title}</span>
                                             {sub.map(|s| view! { <span class="pi-sub">{s}</span> })}
                                             {kbd
@@ -182,35 +185,35 @@ fn builtin_items() -> Vec<PaletteItemVm> {
             id: "builtin:new_worktree".into(),
             title: "New Worktree".into(),
             subtitle: Some("Create a worktree in the selected repo".into()),
-            icon: Some("＋".into()),
+            icon: Some("plus".into()),
             shortcut: None,
         },
         PaletteItemVm {
             id: "builtin:suggest_name".into(),
             title: "Suggest Worktree Name".into(),
             subtitle: Some("Ask AI for a branch name".into()),
-            icon: Some("✦".into()),
+            icon: Some("sparkles".into()),
             shortcut: None,
         },
         PaletteItemVm {
             id: "builtin:refresh".into(),
             title: "Refresh".into(),
             subtitle: Some("Reload repositories".into()),
-            icon: Some("⟳".into()),
+            icon: Some("refresh".into()),
             shortcut: None,
         },
         PaletteItemVm {
             id: "builtin:open_settings".into(),
             title: "Open Settings".into(),
             subtitle: None,
-            icon: Some("⚙".into()),
+            icon: Some("gear".into()),
             shortcut: None,
         },
         PaletteItemVm {
             id: "builtin:toggle_sidebar".into(),
             title: "Toggle Sidebar".into(),
             subtitle: None,
-            icon: Some("▢".into()),
+            icon: Some("layout".into()),
             shortcut: None,
         },
     ]

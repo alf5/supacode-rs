@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
+use tauri_plugin_dialog::DialogExt;
 use uuid::Uuid;
 
 use supacode_ai::NameContext;
@@ -79,6 +80,26 @@ pub async fn repos_open(
     repositories::reload_repositories(&state).await;
     let _ = app.emit("repositories-changed", ());
     Ok(())
+}
+
+/// Open a native folder picker and return the chosen absolute path, or `None`
+/// if the user cancelled. The frontend feeds the result to `repos_open`.
+#[tauri::command]
+pub async fn pick_repository_folder(app: AppHandle) -> Result<Option<String>, String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .set_title("Add a repository or folder")
+        .pick_folder(move |picked| {
+            let _ = tx.send(picked);
+        });
+    match rx.await {
+        Ok(Some(file_path)) => Ok(file_path
+            .into_path()
+            .ok()
+            .map(|p| p.to_string_lossy().into_owned())),
+        _ => Ok(None),
+    }
 }
 
 #[tauri::command]
@@ -471,21 +492,21 @@ pub async fn command_palette_items() -> Result<Vec<PaletteItemVm>, String> {
             id: "new-worktree".into(),
             title: "New Worktree".into(),
             subtitle: Some("Create a worktree in the selected repo".into()),
-            icon: Some("＋".into()),
+            icon: Some("plus".into()),
             shortcut: None,
         },
         PaletteItemVm {
             id: "refresh".into(),
             title: "Refresh Repositories".into(),
             subtitle: None,
-            icon: Some("⟳".into()),
+            icon: Some("refresh".into()),
             shortcut: None,
         },
         PaletteItemVm {
             id: "settings".into(),
             title: "Open Settings".into(),
             subtitle: None,
-            icon: Some("⚙".into()),
+            icon: Some("gear".into()),
             shortcut: None,
         },
     ])

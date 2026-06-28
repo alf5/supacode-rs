@@ -5,6 +5,7 @@
 //! defaults.
 
 use crate::app::AppState;
+use crate::icons::Icon;
 use crate::model::SettingsSetArgs;
 use crate::tauri::{invoke, invoke_no_args};
 use leptos::prelude::*;
@@ -43,7 +44,7 @@ fn SettingsInner() -> impl IntoView {
                 <div class="modal-header">
                     "Settings"
                     <button class="close" on:click=close>
-                        "✕"
+                        <Icon name="close" />
                     </button>
                 </div>
                 <div class="modal-body">

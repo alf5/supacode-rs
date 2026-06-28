@@ -7,6 +7,7 @@
 //! UI stays usable (empty states, toasts) rather than panicking.
 
 use crate::detail::Detail;
+use crate::icons::Icon;
 use crate::model::*;
 use crate::palette::CommandPalette;
 use crate::settings::SettingsModal;
@@ -221,12 +222,18 @@ pub fn App() -> impl IntoView {
     on_cleanup(move || handle.remove());
 
     let add_repo = move |_| {
-        let path = web_sys::window()
-            .and_then(|w| w.prompt_with_message("Repository or folder path").ok().flatten())
-            .filter(|p| !p.trim().is_empty());
-        let paths = path.map(|p| vec![p]).unwrap_or_default();
         spawn_local(async move {
-            match invoke::<_, ()>("repos_open", &ReposOpenArgs { paths }).await {
+            // Native folder picker via the Tauri dialog plugin.
+            let picked = invoke_no_args::<Option<String>>("pick_repository_folder").await;
+            let path = match picked {
+                Ok(Some(path)) => path,
+                Ok(None) => return, // user cancelled
+                Err(e) => {
+                    state.toast(format!("Couldn't open the folder picker: {e}"), "error");
+                    return;
+                }
+            };
+            match invoke::<_, ()>("repos_open", &ReposOpenArgs { paths: vec![path] }).await {
                 Ok(_) => state.refresh(),
                 Err(e) => state.toast(format!("Couldn't open: {e}"), "error"),
             }
@@ -250,13 +257,16 @@ pub fn App() -> impl IntoView {
                 </span>
                 <span class="spacer"></span>
                 <span class="status">{move || state.status.get()}</span>
-                <button class="tbtn" on:click=add_repo>"＋ Add repo"</button>
+                <button class="tbtn tbtn-labeled" on:click=add_repo>
+                    <Icon name="plus" />
+                    " Add repo"
+                </button>
                 <button
                     class="tbtn"
                     title="Settings"
                     on:click=move |_| state.settings_open.set(true)
                 >
-                    "⚙"
+                    <Icon name="gear" />
                 </button>
             </header>
 

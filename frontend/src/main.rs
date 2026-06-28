@@ -2,6 +2,7 @@
 
 mod app;
 mod detail;
+mod icons;
 mod model;
 mod palette;
 mod settings;

@@ -38,6 +38,7 @@ fn main() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let handle = app.handle().clone();
 
@@ -65,6 +66,7 @@ fn main() {
             commands::repos_snapshot,
             commands::repos_refresh,
             commands::repos_open,
+            commands::pick_repository_folder,
             commands::select_worktree,
             commands::worktree_create,
             commands::worktree_pin,

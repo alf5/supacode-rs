@@ -7,6 +7,7 @@
 //! `TerminalView`.
 
 use crate::app::AppState;
+use crate::icons::Icon;
 use crate::model::{TerminalTabArgs, WorktreeIdArgs, WorktreeVm};
 use crate::tauri::invoke;
 use crate::term::TerminalView;
@@ -50,7 +51,9 @@ fn empty_hero(state: AppState) -> AnyView {
                 <h1>"Supacode"</h1>
                 <p class="tagline">{tagline}</p>
                 <p class="hint">
-                    <kbd>"⌘K"</kbd>
+                    <kbd>"Ctrl"</kbd>
+                    " "
+                    <kbd>"K"</kbd>
                     " command palette · select a worktree to open its terminal"
                 </p>
             </div>
@@ -154,7 +157,7 @@ fn detail_content(state: AppState) -> AnyView {
                                         close_tab(state, id_close.clone());
                                     }
                                 >
-                                    "✕"
+                                    <Icon name="close" size=12 />
                                 </button>
                             </div>
                         }
@@ -163,7 +166,7 @@ fn detail_content(state: AppState) -> AnyView {
                     .collect::<Vec<_>>()
             }}
             <button class="tab-add" title="New terminal tab" on:click=move |_| open_tab(state)>
-                "＋"
+                <Icon name="plus" />
             </button>
         </div>
 
